@@ -1,4 +1,5 @@
 import express, { type ErrorRequestHandler } from "express";
+import { ReasonPhrases, StatusCodes } from "http-status-codes";
 import { healthRouter } from "./routes/health";
 
 export function createApp() {
@@ -10,13 +11,15 @@ export function createApp() {
 
   // Unknown API routes
   app.use("/api", (_req, res) => {
-    res.status(404).json({ error: "Not found" });
+    res.status(StatusCodes.NOT_FOUND).json({ error: ReasonPhrases.NOT_FOUND });
   });
 
   // Express 5 forwards rejected promises from async handlers here automatically.
   const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     console.error(err);
-    res.status(500).json({ error: "Internal server error" });
+    res
+      .status(StatusCodes.INTERNAL_SERVER_ERROR)
+      .json({ error: ReasonPhrases.INTERNAL_SERVER_ERROR });
   };
   app.use(errorHandler);
 

@@ -1,5 +1,9 @@
 import { createApp } from "./app";
+import { checkDatabaseConnection } from "./db";
 import { env } from "./env";
+
+await checkDatabaseConnection();
+console.log("Connected to database");
 
 const app = createApp();
 
