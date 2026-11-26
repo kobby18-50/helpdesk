@@ -1,0 +1,13 @@
+{
+  "name": "helpdesk",
+  "private": true,
+  "workspaces": ["client", "server"],
+  "scripts": {
+    "dev": "bun --filter '*' dev",
+    "dev:server": "bun --filter server dev",
+    "dev:client": "bun --filter client dev",
+    "build": "bun --filter '*' build",
+    "test": "bun --filter '*' test",
+    "typecheck": "bun --filter '*' typecheck"
+  }
+}
