@@ -4,12 +4,17 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { createApp } from "./app";
 import { prisma } from "./db";
+import { createUserWithPassword } from "./lib/users";
 
 let server: Server;
 let baseUrl: string;
-const testEmail = `signup-${Date.now()}@example.com`;
+const testEmail = `auth-test-${Date.now()}@example.com`;
+const testPassword = "password1234";
 
 beforeAll(async () => {
+  // Public sign-up is disabled, so create the test user directly.
+  await createUserWithPassword({ name: "Test", email: testEmail, password: testPassword });
+
   server = createApp().listen(0);
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const { port } = server.address() as AddressInfo;
@@ -44,18 +49,38 @@ describe("Auth", () => {
     expect(await res.json()).toEqual({ ok: true });
   });
 
-  test("sign up, get session, sign out", async () => {
-    const signUp = await fetch(`${baseUrl}/api/auth/sign-up/email`, {
+  test("public sign-up is disabled", async () => {
+    const res = await fetch(`${baseUrl}/api/auth/sign-up/email`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        name: "Test",
-        email: testEmail,
+        name: "Someone",
+        email: `signup-${Date.now()}@example.com`,
         password: "password1234",
       }),
     });
-    expect(signUp.status).toBe(StatusCodes.OK);
-    const setCookie = signUp.headers.getSetCookie();
+    expect(res.status).toBe(StatusCodes.BAD_REQUEST);
+    const body = (await res.json()) as { code: string };
+    expect(body.code).toBe("EMAIL_PASSWORD_SIGN_UP_DISABLED");
+  });
+
+  test("sign-in with a wrong password is rejected", async () => {
+    const res = await fetch(`${baseUrl}/api/auth/sign-in/email`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: testEmail, password: "wrong-password" }),
+    });
+    expect(res.status).toBe(StatusCodes.UNAUTHORIZED);
+  });
+
+  test("sign in, get session, sign out", async () => {
+    const signIn = await fetch(`${baseUrl}/api/auth/sign-in/email`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: testEmail, password: testPassword }),
+    });
+    expect(signIn.status).toBe(StatusCodes.OK);
+    const setCookie = signIn.headers.getSetCookie();
     expect(setCookie.length).toBeGreaterThan(0);
     const cookie = setCookie.map((c) => c.split(";")[0]).join("; ");
 

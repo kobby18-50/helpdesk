@@ -34,7 +34,7 @@ TypeScript end-to-end, so the frontend and backend share types for tickets, user
 
 ## Authentication
 
-[Better Auth](https://better-auth.com) with email/password and database sessions stored in PostgreSQL (Prisma adapter, no cookie cache or secondary storage). Config: `server/src/lib/auth.ts`; endpoints are mounted at `/api/auth/*` (`sign-in/email`, `sign-out`, `get-session`). Public sign-up is temporarily enabled (to be disabled once admins manage users).
+[Better Auth](https://better-auth.com) with email/password and database sessions stored in PostgreSQL (Prisma adapter, no cookie cache or secondary storage). Config: `server/src/lib/auth.ts`; endpoints are mounted at `/api/auth/*` (`sign-in/email`, `sign-out`, `get-session`). Public sign-up is disabled.
 
 - On login, the server creates a session row (session ID, user ID, expiry) in a `sessions` table.
 - The session ID is sent to the browser in a cookie marked `HttpOnly`, `Secure` and `SameSite=Lax`.

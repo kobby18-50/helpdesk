@@ -9,9 +9,20 @@ export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
   database: prismaAdapter(prisma, { provider: "postgresql" }),
-  // TODO: disable public sign-up once admin seed / user management exist (Phase 2.5 / 3).
   emailAndPassword: {
     enabled: true,
+    // Users are created by admins, never through public sign-up.
+    disableSignUp: true,
+  },
+  user: {
+    additionalFields: {
+      role: {
+        type: ["ADMIN", "AGENT"],
+        required: false,
+        defaultValue: "AGENT",
+        input: false, // server-owned: never settable through the API
+      },
+    },
   },
   trustedOrigins: [env.CLIENT_URL],
 });

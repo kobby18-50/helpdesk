@@ -34,7 +34,7 @@ Goal: admins and agents can log in and out using database sessions.
 - [x] 2.2 Prisma schema: `Session` model (id, userId, expiresAt, createdAt)
 - [x] 2.3 Run the first migration
 - [x] 2.4 Password hashing helpers (provided by Better Auth)
-- [ ] 2.5 Seed script that creates the initial admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (skips if an admin already exists)
+- [x] 2.5 Seed script that creates the initial admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (skips if an admin already exists)
 - [ ] 2.6 `POST /api/auth/login` - verify credentials, create session row, set `HttpOnly`, `Secure`, `SameSite=Lax` cookie
 - [ ] 2.7 `POST /api/auth/logout` - delete session row and clear cookie
 - [ ] 2.8 `GET /api/auth/me` - return the current user
