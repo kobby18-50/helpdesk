@@ -14,8 +14,8 @@ Goal: an empty app that runs locally, end to end.
 - [x] 1.2 Scaffold the frontend: React + Vite + TypeScript
 - [ ] 1.3 Add Tailwind CSS and initialise shadcn/ui
 - [x] 1.4 Scaffold the backend: Express + TypeScript on Bun with a `GET /api/health` endpoint
-- [ ] 1.5 Create a local database in the existing PostgreSQL install and set `DATABASE_URL` in `.env`
-- [ ] 1.6 Add Prisma and connect it to the database
+- [x] 1.5 Create a local database in the existing PostgreSQL install and set `DATABASE_URL` in `.env`
+- [x] 1.6 Add Prisma and connect it to the database
 - [ ] 1.7 Add environment variable loading and validation (e.g. with Zod) and a `.env.example`
 - [x] 1.8 Configure the Vite dev proxy so the frontend can call `/api`
 - [ ] 1.9 Add ESLint and Prettier
@@ -30,10 +30,10 @@ Goal: an empty app that runs locally, end to end.
 
 Goal: admins and agents can log in and out using database sessions.
 
-- [ ] 2.1 Prisma schema: `User` model (id, name, email, passwordHash, role `ADMIN | AGENT`, isActive, timestamps)
-- [ ] 2.2 Prisma schema: `Session` model (id, userId, expiresAt, createdAt)
-- [ ] 2.3 Run the first migration
-- [ ] 2.4 Password hashing helpers (argon2 or bcrypt)
+- [x] 2.1 Prisma schema: `User` model (Better Auth `User` + `Account` models; password lives on `Account`. Role and isActive still to add)
+- [x] 2.2 Prisma schema: `Session` model (id, userId, expiresAt, createdAt)
+- [x] 2.3 Run the first migration
+- [x] 2.4 Password hashing helpers (provided by Better Auth)
 - [ ] 2.5 Seed script that creates the initial admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (skips if an admin already exists)
 - [ ] 2.6 `POST /api/auth/login` - verify credentials, create session row, set `HttpOnly`, `Secure`, `SameSite=Lax` cookie
 - [ ] 2.7 `POST /api/auth/logout` - delete session row and clear cookie

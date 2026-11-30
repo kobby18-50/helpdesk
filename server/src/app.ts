@@ -1,9 +1,14 @@
 import express, { type ErrorRequestHandler } from "express";
+import { toNodeHandler } from "better-auth/node";
 import { ReasonPhrases, StatusCodes } from "http-status-codes";
+import { auth } from "./lib/auth";
 import { healthRouter } from "./routes/health";
 
 export function createApp() {
   const app = express();
+
+  // Better Auth must be mounted before express.json(), which would consume the body.
+  app.all("/api/auth/*splat", toNodeHandler(auth));
 
   app.use(express.json());
 

@@ -13,7 +13,7 @@ TypeScript end-to-end, so the frontend and backend share types for tickets, user
 | Backend | Express on Bun |
 | Database | PostgreSQL + Prisma |
 | Background jobs | pg-boss (Postgres-backed queue) |
-| Authentication | Database sessions (stored in PostgreSQL) |
+| Authentication | Better Auth (email/password, database sessions in PostgreSQL via the Prisma adapter) |
 | Email | Postmark or SendGrid (inbound webhook + outbound sending) |
 | AI | Claude API via `@anthropic-ai/sdk` |
 | Testing | `bun test` (server), Vitest (client), Playwright (end-to-end) |
@@ -34,13 +34,13 @@ TypeScript end-to-end, so the frontend and backend share types for tickets, user
 
 ## Authentication
 
-Database sessions stored in PostgreSQL.
+[Better Auth](https://better-auth.com) with email/password and database sessions stored in PostgreSQL (Prisma adapter, no cookie cache or secondary storage). Config: `server/src/lib/auth.ts`; endpoints are mounted at `/api/auth/*` (`sign-in/email`, `sign-out`, `get-session`). Public sign-up is temporarily enabled (to be disabled once admins manage users).
 
 - On login, the server creates a session row (session ID, user ID, expiry) in a `sessions` table.
 - The session ID is sent to the browser in a cookie marked `HttpOnly`, `Secure` and `SameSite=Lax`.
 - Each request looks up the session in the database to identify the user and their role.
 - Logout, or an admin disabling an agent, deletes the session rows, which revokes access immediately.
-- Passwords are hashed (e.g. bcrypt or argon2) and never stored in plain text.
+- Passwords are hashed by Better Auth (scrypt) and never stored in plain text.
 - Roles: **admin** and **agent**. Admin-only routes (user management) are enforced on the server.
 - The initial admin account is created on first deploy from environment variables (e.g. `ADMIN_EMAIL`, `ADMIN_PASSWORD`) via a seed script.
 

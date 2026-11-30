@@ -49,6 +49,7 @@ Run `bun run typecheck` and `bun run test` after making changes.
 - TypeScript strict mode everywhere; no `any` without a good reason.
 - Keep `app.ts` free of side effects; startup work (DB connection, job workers) belongs in `index.ts`.
 - All API routes live under `/api` and return JSON, including errors (`{ "error": "..." }`).
+- Use `StatusCodes` (and `ReasonPhrases` for generic error messages) from `http-status-codes` - never hard-code numeric HTTP status codes, in routes or tests.
 - Express 5 forwards errors from async handlers automatically - no try/catch wrappers just to call `next(err)`.
 - Server tests use `bun:test` and start the app on port 0 (`createApp().listen(0)`).
 - Environment variables go in `server/.env` (git-ignored); document every new variable in `server/.env.example`.
@@ -64,3 +65,8 @@ Run `bun run typecheck` and `bun run test` after making changes.
 ## Database
 
 - Local development: locally installed PostgreSQL. Production: Neon (or similar). Only `DATABASE_URL` differs.
+- Prisma 7 with the `@prisma/adapter-pg` driver adapter. Config in `server/prisma.config.ts`, schema in `server/prisma/schema.prisma`.
+- Import the shared client from `server/src/db.ts` (`import { prisma } from "./db"`); never create another `PrismaClient`.
+- The generated client lives in `server/src/generated/prisma` (git-ignored); regenerate with `bun run db:generate` after schema changes.
+- Run Prisma CLI through the server scripts (`bun run db:migrate`, `db:studio`, ...) - they use `bunx --bun` so Bun loads `.env`.
+- Keep `prisma` and `@prisma/client` on the same exact version.
