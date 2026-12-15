@@ -42,9 +42,9 @@ Goal: admins and agents can log in and out using database sessions.
 - [ ] 2.10 Role middleware: `requireAdmin`
 - [ ] 2.11 Rate-limit the login endpoint
 - [ ] 2.12 Job or check that removes expired sessions
-- [ ] 2.13 Frontend: login page
-- [ ] 2.14 Frontend: auth context, protected routes and redirect to login
-- [ ] 2.15 Frontend: app layout (sidebar/nav, logout button)
+- [x] 2.13 Frontend: login page
+- [x] 2.14 Frontend: auth context, protected routes and redirect to login
+- [x] 2.15 Frontend: app layout (sidebar/nav, logout button)
 - [ ] 2.16 Tests: login success/failure, expired session, logout, admin-only access
 
 **Done when:** the seeded admin can log in, refresh the page and stay logged in, and log out.

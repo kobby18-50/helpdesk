@@ -1,35 +1,21 @@
-import { useEffect, useState } from "react";
-
-type Health = { status: string; timestamp: string };
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { Layout } from "./components/Layout";
+import { ProtectedRoute } from "./components/ProtectedRoute";
+import { HomePage } from "./pages/HomePage";
+import { LoginPage } from "./pages/LoginPage";
 
 export default function App() {
-  const [health, setHealth] = useState<Health | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch("/api/health")
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json() as Promise<Health>;
-      })
-      .then(setHealth)
-      .catch((err: Error) => setError(err.message));
-  }, []);
-
   return (
-    <main className="container">
-      <h1>Helpdesk</h1>
-      <p>AI-powered ticket management</p>
-      <section className="card">
-        <h2>API status</h2>
-        {error && <p className="error">Server unreachable: {error}</p>}
-        {!error && !health && <p>Checking…</p>}
-        {health && (
-          <p className="ok">
-            {health.status} — {new Date(health.timestamp).toLocaleTimeString()}
-          </p>
-        )}
-      </section>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route element={<ProtectedRoute />}>
+          <Route element={<Layout />}>
+            <Route index element={<HomePage />} />
+          </Route>
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
