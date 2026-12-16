@@ -6,7 +6,7 @@ export function ProtectedRoute() {
   const { data: session, isPending } = useSession();
   const location = useLocation();
 
-  if (isPending) return <p className="centered">Loading…</p>;
+  if (isPending) return <p className="mt-16 text-center text-gray-500">Loading…</p>;
   if (!session) return <Navigate to="/login" replace state={{ from: location }} />;
   return <Outlet />;
 }

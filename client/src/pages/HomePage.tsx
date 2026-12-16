@@ -5,8 +5,8 @@ export function HomePage() {
 
   return (
     <>
-      <h1>Welcome, {session?.user.name}</h1>
-      <p>AI-powered ticket management</p>
+      <h1 className="text-2xl font-semibold">Welcome, {session?.user.name}</h1>
+      <p className="mt-2 text-gray-600">AI-powered ticket management</p>
     </>
   );
 }
