@@ -47,6 +47,7 @@ Run `bun run typecheck` and `bun run test` after making changes.
 
 - **Bun** is the runtime and package manager. Use `bun add` / `bun run` / `bunx`, never npm, yarn or pnpm.
 - TypeScript strict mode everywhere; no `any` without a good reason.
+- UI uses shadcn/ui (default `base-nova` style, Base UI primitives, neutral theme; config in `client/components.json`). Add components from `client/` with `bunx --bun shadcn@latest add <name>`; they go in `client/src/components/ui`. Import client code via the `@/` alias (`@/components/ui/button`, `@/lib/utils`).
 - Keep `app.ts` free of side effects; startup work (DB connection, job workers) belongs in `index.ts`.
 - All API routes live under `/api` and return JSON, including errors (`{ "error": "..." }`).
 - Use `StatusCodes` (and `ReasonPhrases` for generic error messages) from `http-status-codes` - never hard-code numeric HTTP status codes, in routes or tests.

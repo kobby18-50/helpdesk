@@ -12,7 +12,7 @@ Goal: an empty app that runs locally, end to end.
 
 - [x] 1.1 Create the repository structure (Bun workspaces: `client/` for React, `server/` for Express) with shared TypeScript config
 - [x] 1.2 Scaffold the frontend: React + Vite + TypeScript
-- [ ] 1.3 Add Tailwind CSS and initialise shadcn/ui
+- [x] 1.3 Add Tailwind CSS and initialise shadcn/ui
 - [x] 1.4 Scaffold the backend: Express + TypeScript on Bun with a `GET /api/health` endpoint
 - [x] 1.5 Create a local database in the existing PostgreSQL install and set `DATABASE_URL` in `.env`
 - [x] 1.6 Add Prisma and connect it to the database
