@@ -64,7 +64,7 @@ Goal: the admin can create and manage agents.
 - [ ] 3.7 Frontend: users page with a table of users
 - [ ] 3.8 Frontend: create agent form (dialog)
 - [ ] 3.9 Frontend: edit / deactivate actions
-- [ ] 3.10 Hide the users page from agents in the nav
+- [x] 3.10 Hide the users page from agents in the nav
 - [ ] 3.11 Tests: admin-only access, create, deactivate revokes sessions
 
 **Done when:** the admin creates an agent, the agent logs in, and deactivating them logs them out immediately.

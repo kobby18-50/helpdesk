@@ -1,7 +1,7 @@
 import { LogOutIcon } from "lucide-react";
 import { useState } from "react";
-import { Link, Outlet, useNavigate } from "react-router";
-import { Button } from "@/components/ui/button";
+import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { signOut, useSession } from "@/lib/auth-client";
 
@@ -19,9 +19,21 @@ export function Layout() {
   return (
     <>
       <header className="flex items-center justify-between border-b bg-background px-6 py-3">
-        <Link to="/" className="text-lg font-semibold">
-          Helpdesk
-        </Link>
+        <nav className="flex items-center gap-6">
+          <Link to="/" className="text-lg font-semibold">
+            Helpdesk
+          </Link>
+          {session?.user.role === "ADMIN" && (
+            <NavLink
+              to="/users"
+              className={({ isActive }) =>
+                buttonVariants({ variant: "ghost", className: isActive ? "bg-muted" : undefined })
+              }
+            >
+              Users
+            </NavLink>
+          )}
+        </nav>
         <div className="flex items-center gap-4">
           <span className="text-sm text-muted-foreground">{session?.user.name}</span>
           <Button variant="outline" onClick={handleSignOut} disabled={signingOut}>
