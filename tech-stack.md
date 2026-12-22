@@ -36,10 +36,12 @@ TypeScript end-to-end, so the frontend and backend share types for tickets, user
 
 [Better Auth](https://better-auth.com) with email/password and database sessions stored in PostgreSQL (Prisma adapter, no cookie cache or secondary storage). Config: `server/src/lib/auth.ts`; endpoints are mounted at `/api/auth/*` (`sign-in/email`, `sign-out`, `get-session`). Public sign-up is disabled.
 
-- On login, the server creates a session row (session ID, user ID, expiry) in a `sessions` table.
-- The session ID is sent to the browser in a cookie marked `HttpOnly`, `Secure` and `SameSite=Lax`.
+- On login, the server creates a session row (session ID, user ID, expiry) in the `session` table. Sessions expire after 12 hours idle.
+- The session ID is sent to the browser in a cookie marked `HttpOnly` and `SameSite=Lax`, and `Secure` in production.
 - Each request looks up the session in the database to identify the user and their role.
-- Logout, or an admin disabling an agent, deletes the session rows, which revokes access immediately.
+- Logout deletes the session row. An admin disabling an agent sets `isActive = false` and deletes all their session rows, which revokes access immediately; inactive users cannot sign in again.
+- In production, sign-in is rate-limited (5 attempts per minute per IP); development is not rate-limited.
+- Users cannot change their own profile (`/update-user` is disabled) or role.
 - Passwords are hashed by Better Auth (scrypt) and never stored in plain text.
 - Roles: **admin** and **agent**. Admin-only routes (user management) are enforced on the server.
 - The initial admin account is created on first deploy from environment variables (e.g. `ADMIN_EMAIL`, `ADMIN_PASSWORD`) via a seed script.

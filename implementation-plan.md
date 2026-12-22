@@ -30,22 +30,22 @@ Goal: an empty app that runs locally, end to end.
 
 Goal: admins and agents can log in and out using database sessions.
 
-- [x] 2.1 Prisma schema: `User` model (Better Auth `User` + `Account` models; password lives on `Account`. Role and isActive still to add)
+- [x] 2.1 Prisma schema: `User` model (Better Auth `User` + `Account` models; password lives on `Account`; `role` and `isActive` columns)
 - [x] 2.2 Prisma schema: `Session` model (id, userId, expiresAt, createdAt)
 - [x] 2.3 Run the first migration
 - [x] 2.4 Password hashing helpers (provided by Better Auth)
 - [x] 2.5 Seed script that creates the initial admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (skips if an admin already exists)
-- [ ] 2.6 `POST /api/auth/login` - verify credentials, create session row, set `HttpOnly`, `Secure`, `SameSite=Lax` cookie
-- [ ] 2.7 `POST /api/auth/logout` - delete session row and clear cookie
-- [ ] 2.8 `GET /api/auth/me` - return the current user
-- [ ] 2.9 Auth middleware: load session from cookie, reject expired sessions, attach user to the request
-- [ ] 2.10 Role middleware: `requireAdmin`
-- [ ] 2.11 Rate-limit the login endpoint
+- [x] 2.6 Login: Better Auth `POST /api/auth/sign-in/email` (creates the session row, sets an `HttpOnly`, `SameSite=Lax` cookie, `Secure` in production) - no custom route
+- [x] 2.7 Logout: Better Auth `POST /api/auth/sign-out` (deletes the session row and clears the cookie) - no custom route
+- [x] 2.8 Current user: Better Auth `GET /api/auth/get-session`
+- [x] 2.9 Auth middleware: `requireAuth` (`server/src/lib/require-auth.ts`) - 401 without a valid session, 403 for inactive users, session on `res.locals.auth`
+- [x] 2.10 Role middleware: `requireAdmin`
+- [x] 2.11 Rate-limit the login endpoint (Better Auth limiter, database storage, 5/min for sign-in; production only)
 - [ ] 2.12 Job or check that removes expired sessions
 - [x] 2.13 Frontend: login page
 - [x] 2.14 Frontend: auth context, protected routes and redirect to login
 - [x] 2.15 Frontend: app layout (sidebar/nav, logout button)
-- [ ] 2.16 Tests: login success/failure, expired session, logout, admin-only access
+- [ ] 2.16 Tests: login success/failure, expired session, logout, admin-only access (all but expired session done)
 
 **Done when:** the seeded admin can log in, refresh the page and stay logged in, and log out.
 
@@ -58,8 +58,8 @@ Goal: the admin can create and manage agents.
 - [ ] 3.1 `GET /api/users` - list users (admin only)
 - [ ] 3.2 `POST /api/users` - create an agent with name, email and password (validate input, unique email)
 - [ ] 3.3 `PATCH /api/users/:id` - edit name/email, reset password
-- [ ] 3.4 Deactivate an agent: set `isActive = false` and delete all their sessions (immediate logout)
-- [ ] 3.5 Block login for inactive users
+- [ ] 3.4 Deactivate an agent: set `isActive = false` and delete all their sessions (immediate logout) - `deactivateUser()` in `server/src/lib/users.ts` is done; the API route is not
+- [x] 3.5 Block login for inactive users (session-create hook in `auth.ts`)
 - [ ] 3.6 Prevent the admin from deactivating themselves
 - [ ] 3.7 Frontend: users page with a table of users
 - [ ] 3.8 Frontend: create agent form (dialog)

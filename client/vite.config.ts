@@ -14,9 +14,10 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      // Forward API calls to the Express server during development.
+      // Forward API calls to the Express server. API_PROXY_TARGET lets Playwright
+      // (e2e/playwright.config.ts) point a second client at the test API on port 3100.
       "/api": {
-        target: "http://localhost:3000",
+        target: process.env.API_PROXY_TARGET ?? "http://localhost:3000",
         changeOrigin: true,
       },
     },
