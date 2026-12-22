@@ -110,13 +110,22 @@ Client:
 
 ## Testing
 
-- **Test database:** `helpdesk_test`, used by both `bun test` and Playwright; the development database `helpdesk` is never touched by tests. It's configured in `server/.env.test` (git-ignored; template `server/.env.test.example`), which Bun loads on top of `.env` whenever `NODE_ENV=test`. That file only overrides `DATABASE_URL`, `PORT`, `BETTER_AUTH_URL`, `CLIENT_URL` and the `ADMIN_*` seed values.
-- **Guard:** with `NODE_ENV=test`, `server/src/env.ts` refuses to start unless the database name ends in `_test`, so a missing `.env.test` can't wipe dev data.
-- **Reset:** `bun run db:test:prepare` (`server/scripts/prepare-test-db.ts`) creates the database if missing, runs `prisma migrate deploy`, truncates every table and seeds the e2e admin (`ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env.test`). The server `test` script and Playwright both run it first, so each run starts empty.
-- **Server tests** (`bun:test`): start the app on port 0 (`createApp().listen(0)`); helpers in `server/src/test-utils.ts`.
-- **End-to-end tests** (`e2e/`, Playwright, Chromium only): `bun run test:e2e` resets the test database, then starts the API on **3100** (`bun run start:test`) and a Vite client on **5180** (`API_PROXY_TARGET` points its `/api` proxy at 3100). They can run while `bun run dev` is up on 3000/5173. Tests go in `e2e/tests/*.spec.ts` and use relative URLs (`baseURL` is the 5180 client); sign in as the seeded e2e admin. Tests run one at a time (`workers: 1`) because they share one database.
-- Don't run `bun run test` and `bun run test:e2e` at the same moment: each resets the shared test database.
-- Playwright's browsers live in `%LOCALAPPDATA%\ms-playwright`; after upgrading `@playwright/test`, run `bunx playwright install chromium` in `e2e/`.
+Test setup (test database, reset, ports, Playwright) is documented in the `e2e-runner` agent (`.claude/agents/e2e-runner.md`). Use that agent to run and diagnose end-to-end tests. Never run `bun run test` and `bun run test:e2e` at the same time: both reset the shared `helpdesk_test` database.
+
+### Writing end-to-end tests
+
+`e2e-runner` only runs and diagnoses tests; it cannot edit files. Write the spec yourself, then use the agent to check it:
+
+1. Read the pages and routes the flow touches, and the agent's "This project's test setup" section (ports, seeded admin, one shared database).
+2. Write the spec in `e2e/tests/<feature>.spec.ts`:
+   - Relative URLs only (`page.goto("/users")`); `baseURL` is the test client.
+   - Sign in with the helpers in `e2e/tests/support/auth.ts`: `signInAsAdmin(page)` for the seeded e2e admin, or `signIn(page, { email, password })` for a user the test created. `adminCredentials` holds the admin's email and password, read from `server/.env.test`. Never hard-code credentials. Put other shared helpers in `e2e/tests/support/`.
+   - Role-based locators (`getByRole`, `getByLabel`) and web-first assertions (`await expect(...).toBeVisible()`); no `waitForTimeout`, forced clicks or CSS/class selectors.
+   - Make each test independent: create the data it needs with unique values (e.g. a timestamped email), and don't rely on another test's data or on run order.
+3. Run `bun run typecheck`.
+4. Launch `e2e-runner`, scoped to the new spec file, and ask it to run the spec three times (`--repeat-each=3`) to catch flakiness.
+5. Act on its report. **Test bug**: fix the spec. **App bug**: fix the app, or report it to the user if the fix is out of scope. **Flaky**: remove the race; never weaken the assertion. **Environment**: fix the setup or tell the user what's missing. Repeat step 4 until it passes.
+6. Finish with one `e2e-runner` run of the full suite, so the new tests haven't broken others.
 
 ## Database
 
