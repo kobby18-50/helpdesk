@@ -56,13 +56,13 @@ Goal: admins and agents can log in and out using database sessions.
 Goal: the admin can create and manage agents.
 
 - [x] 3.1 `GET /api/users` - list users (admin only)
-- [ ] 3.2 `POST /api/users` - create an agent with name, email and password (validate input, unique email)
+- [x] 3.2 `POST /api/users` - create an agent with name, email and password (validate input, unique email)
 - [ ] 3.3 `PATCH /api/users/:id` - edit name/email, reset password
 - [ ] 3.4 Deactivate an agent: set `isActive = false` and delete all their sessions (immediate logout) - `deactivateUser()` in `server/src/lib/users.ts` is done; the API route is not
 - [x] 3.5 Block login for inactive users (session-create hook in `auth.ts`)
 - [ ] 3.6 Prevent the admin from deactivating themselves
 - [x] 3.7 Frontend: users page with a table of users
-- [ ] 3.8 Frontend: create agent form (dialog)
+- [x] 3.8 Frontend: create agent form (dialog)
 - [ ] 3.9 Frontend: edit / deactivate actions
 - [x] 3.10 Hide the users page from agents in the nav
 - [ ] 3.11 Tests: admin-only access, create, deactivate revokes sessions

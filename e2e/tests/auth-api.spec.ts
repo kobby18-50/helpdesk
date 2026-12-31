@@ -1,3 +1,4 @@
+import { Roles } from "core";
 import { signIn } from "./support/auth";
 import { expect, test } from "./support/fixtures";
 
@@ -34,19 +35,19 @@ test.describe("disabled auth endpoints", () => {
     baseURL,
     createUser,
   }) => {
-    const agent = createUser({ role: "AGENT" });
+    const agent = createUser({ role: Roles.AGENT });
     await signIn(page, agent);
 
     const response = await page.request.post("/api/auth/update-user", {
       headers: originHeader(baseURL),
-      data: { role: "ADMIN", isActive: true, name: "Renamed" },
+      data: { role: Roles.ADMIN, isActive: true, name: "Renamed" },
     });
 
     expect(response.ok()).toBe(false);
     const session = await page.request.get("/api/auth/get-session");
     expect(session.ok()).toBe(true);
     const body = (await session.json()) as { user: { role: string; name: string } };
-    expect(body.user.role).toBe("AGENT");
+    expect(body.user.role).toBe(Roles.AGENT);
     expect(body.user.name).toBe(agent.name);
 
     await page.reload();

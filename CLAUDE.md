@@ -18,8 +18,13 @@ Always use the **context7** MCP server to fetch up-to-date documentation before 
 
 ```
 helpdesk/
-├── package.json        Bun workspaces root (client, server, e2e)
+├── package.json        Bun workspaces root (core, client, server, e2e)
 ├── tsconfig.base.json  shared strict TS config
+├── core/               code shared by all workspaces (import from "core")
+│   └── src/
+│       ├── roles.ts    Roles enum
+│       ├── schemas/    zod schemas and their inferred types, one file per resource
+│       └── index.ts    exports everything above
 ├── client/             React 19 + Vite + TypeScript (port 5173)
 │   ├── components.json shadcn/ui config
 │   └── src/
@@ -30,14 +35,20 @@ helpdesk/
 │       ├── lib/        auth-client.ts (Better Auth), utils.ts
 │       ├── pages/      one component per route
 │       ├── services/   API calls, one file per resource (e.g. user-service.ts)
-│       └── test/       component test setup and helpers (setup.ts, render.tsx)
+│       ├── test/       component test setup and helpers (setup.ts, render.tsx)
+│       └── types/      API types, one file per resource (e.g. user.ts)
 ├── server/             Express 5 on Bun + TypeScript (port 3000)
 │   ├── scripts/        prepare-test-db.ts (reset the test database)
 │   └── src/
 │       ├── app.ts      builds the Express app (no listen) - imported by tests
 │       ├── index.ts    entry point: creates app and calls listen
 │       ├── env.ts      environment config
-│       └── routes/     one router per resource, mounted under /api
+│       ├── routes/     one router per resource, mounted under /api (paths and middleware only)
+│       ├── controllers/ request handlers: validate input, call a service, send the result
+│       ├── errors/     error classes (CustomApi and its subclasses), one per file, exported from index.ts
+│       ├── lib/        auth, require-auth, error-handler and user helpers
+│       ├── services/   business logic and database access, no Express types
+│       └── types/      types used by the services, one file per resource, with the Prisma select they derive from
 └── e2e/                Playwright end-to-end tests (Chromium)
     ├── playwright.config.ts  starts its own API (3100) + client (5180) on the test DB
     └── tests/          *.spec.ts files
@@ -54,7 +65,7 @@ Run from the repo root:
 - `bun run test` - run client component tests (Vitest) and server tests (resets the `helpdesk_test` database, then `bun test`)
 - From `client/`: `bun run test` - run only the component tests (no database needed); `bun run test:watch` - re-run them on save. Not `bun test`, which starts Bun's own test runner instead of Vitest
 - `bun run test:e2e` - run Playwright end-to-end tests (`-- --ui` for the UI, `bun --filter e2e test:e2e:report` for the last report)
-- `bun run typecheck` - type-check all workspaces (client, server, e2e)
+- `bun run typecheck` - type-check all workspaces (core, client, server, e2e)
 - `bun run build` - production build
 
 Run `bun run typecheck` and `bun run test` after making changes.
@@ -65,7 +76,14 @@ Run `bun run typecheck` and `bun run test` after making changes.
 - TypeScript strict mode everywhere; no `any` without a good reason.
 - UI uses shadcn/ui (default `base-nova` style, Base UI primitives - not Radix, neutral theme; config in `client/components.json`). Add components from `client/` with `bunx --bun shadcn@latest add <name>`; they go in `client/src/components/ui`. Prefer an existing shadcn component over hand-styled markup.
 - Style with theme tokens (`bg-background`, `text-muted-foreground`, `text-destructive`, `border` ...), never fixed Tailwind colours like `gray-*` or `red-*`, so the theme and dark mode stay consistent.
-- Forms: react-hook-form + zod, each field a `Controller` rendering shadcn `Field` / `FieldLabel` / `Input` / `FieldError` (`data-invalid` on `Field`, `aria-invalid` on the control); server errors in a destructive `Alert`. See `client/src/pages/LoginPage.tsx`.
+- Zod schemas for forms and API input live in `core/src/schemas/` (one file per resource, exported from `core/src/index.ts`) and are imported from `"core"` by both the client form and the server controller. Never define or copy one in `client/` or `server/`, so both sides always apply the same rules and messages.
+  - Export the inferred type next to the schema (`createUserSchema` / `CreateUserInput`) and use it for form values, client services and server services.
+  - Export limits as constants (e.g. `MIN_PASSWORD_LENGTH`) instead of repeating numbers.
+  - Messages are shown to users: write full sentences ending in a full stop.
+  - The server must still validate every request; the client check is only for quick feedback.
+  - `core` runs in the browser too: no secrets, environment variables, Node, Bun, Prisma or React code.
+  - Only schemas private to one script (e.g. `server/scripts/e2e-users.ts`) stay outside `core`.
+- Forms: react-hook-form + a zod schema from `core`, each field a `Controller` rendering shadcn `Field` / `FieldLabel` / `Input` / `FieldError` (`data-invalid` on `Field`, `aria-invalid` on the control); server errors in a destructive `Alert`. See `client/src/pages/LoginPage.tsx`.
 - Use **axios** for HTTP calls, never `fetch`. In the client, calls live in `client/src/services/`; axios rejects on non-2xx responses. In server tests use the shared `http` instance from `server/src/test-utils.ts`, which never rejects on a status, so error responses can be asserted. Playwright specs use Playwright's own `request` API.
 - Server data: TanStack Query (`useQuery`) with a service function as `queryFn`; the shared client is `client/src/lib/query-client.ts` and is cleared on sign-out. See `client/src/pages/UsersPage.tsx`.
 - Loading states: shadcn `Skeleton` placeholders shaped like the content they replace, inside a `role="status"` element with an `aria-label` starting "Loading" (see `UsersPage.tsx`, `LayoutSkeleton.tsx`); `<Spinner data-icon="inline-start" />` inside a busy `Button`.
@@ -75,6 +93,21 @@ Run `bun run typecheck` and `bun run test` after making changes.
 - Keep `app.ts` free of side effects; startup work (DB connection, job workers) belongs in `index.ts`.
 - All API routes live under `/api` and return JSON, including errors (`{ "error": "..." }`).
 - Use `StatusCodes` (and `ReasonPhrases` for generic error messages) from `http-status-codes` - never hard-code numeric HTTP status codes, in routes or tests.
+- Build every API resource in three layers, each calling only the next: route -> controller -> service. Reference example: users (`routes/users.ts`, `controllers/user-controller.ts`, `services/user-service.ts` in `server/src/`).
+  - **Route** (`routes/<resources>.ts`): paths and middleware (`requireAuth`, `requireAdmin`) only, no inline handlers. Mount the router in `app.ts`.
+  - **Controller** (`controllers/<resource>-controller.ts`): one exported `RequestHandler` per endpoint. Validates input with a zod schema from `core` and `safeParse` (throws `BadRequestError`), calls the service with the parsed data, sends the status and JSON. No Prisma and no business rules.
+  - **Service** (`services/<resource>-service.ts`): business rules and database access. Takes and returns plain typed values, never `req`, `res` or other Express types, so jobs and scripts can call it too. Uses an explicit Prisma `select` for anything returned to clients. Leave it out only when there is no logic or data access (e.g. `health`).
+  - Import the service as a namespace (`import * as userService from "../services/user-service"`), so a controller and a service function can share a name.
+  - Test through the API over HTTP, in `routes/<resources>.test.ts`.
+- Server errors: never build an error response in a controller or middleware - `throw` an error class from `server/src/errors` and let `errorHandler` (`server/src/lib/error-handler.ts`) send `{ "error": message }` with its status:
+  - `BadRequestError(message)` - 400, invalid input
+  - `UnauthenticatedError(message)` - 401, not signed in (HTTP calls this "Unauthorized")
+  - `UnauthorizedError(message)` - 403, signed in but not allowed (HTTP calls this "Forbidden")
+  - `DuplicateEmailError()` - 409, the email is taken
+  - The message goes to the client, so never include internal details. Any error that isn't a `CustomApi` is logged and returned as a generic 500.
+  - New error: add a kebab-case file in `server/src/errors/` with a class that extends `CustomApi`, calls `super(message)` and sets `this.statusCode` (it stays 500 if forgotten; TypeScript doesn't warn), then export it from `index.ts`. `name` is set automatically.
+  - Services throw these too. Translate database errors where the write happens, e.g. `isUniqueConstraintError(err)` in `createUserWithPassword()`.
+  - Mount `errorHandler` after all routes in every Express app, including small apps built in tests; without it Express answers with an HTML page.
 - Express 5 forwards errors from async handlers automatically - no try/catch wrappers just to call `next(err)`.
 - Environment variables go in `server/.env` (git-ignored); document every new variable in `server/.env.example`.
 - Never call the AI inside a request/webhook handler - enqueue a background job instead.
@@ -83,7 +116,7 @@ Run `bun run typecheck` and `bun run test` after making changes.
 
 - Ticket statuses: `OPEN`, `RESOLVED`, `CLOSED`.
 - Ticket categories (exactly one): `GENERAL_QUESTION`, `TECHNICAL_QUESTION`, `REFUND_REQUEST`.
-- Roles: `ADMIN`, `AGENT`. The initial admin is seeded from env vars; only admins manage users.
+- Roles: `admin`, `agent`. In TypeScript always use the `Roles` enum (`Roles.ADMIN`, `Roles.AGENT`) from `core`, never string literals; keep it in sync with the Prisma `Role` enum. The initial admin is seeded from env vars; only admins manage users.
 
 ## Authentication
 
@@ -92,14 +125,14 @@ Run `bun run typecheck` and `bun run test` after making changes.
 Server:
 - Config: `server/src/lib/auth.ts` (Prisma adapter). Endpoints are mounted at `/api/auth/*` in `app.ts` via `toNodeHandler(auth)`, **before** `express.json()` (which would consume the body). Used endpoints: `sign-in/email`, `sign-out`, `get-session`; `change-password` also works for any signed-in user. `/update-user` is disabled (`disabledPaths`) - profile changes go through admins. Do not build custom login/logout routes.
 - Public sign-up is disabled (`disableSignUp: true`). User helpers in `server/src/lib/users.ts` - use these, never write `account`/`session` rows by hand:
-  - `createUserWithPassword()` - zod-validated (`newUserSchema`: lowercased email, password 8-128 chars from `MIN/MAX_PASSWORD_LENGTH` in `auth.ts`); deletes the user again if linking the credential account fails.
+  - `createUserWithPassword()` - zod-validated (`newUserSchema` in `core`: lowercased email, name 3-100 and password 8-128 chars; it accepts a role, so validate request bodies with `createUserSchema` instead); deletes the user again if linking the credential account fails.
   - `deactivateUser()` - sets `isActive = false` and deletes all sessions in one transaction. `reactivateUser()` undoes it.
   - `setUserPassword()` - admin password reset; also signs the user out everywhere. `revokeUserSessions()` signs a user out.
-- `role` (`ADMIN` | `AGENT`, default `AGENT`) and `isActive` (default `true`) are Better Auth `additionalFields` with `input: false`, so clients can't set them. They map to `User.role` / `User.isActive` in `schema.prisma`.
+- `role` (`Roles.ADMIN` | `Roles.AGENT`, default `Roles.AGENT`) and `isActive` (default `true`) are Better Auth `additionalFields` with `input: false`, so clients can't set them. They map to `User.role` / `User.isActive` in `schema.prisma`.
 - Inactive users can't sign in: a `databaseHooks.session.create.before` hook in `auth.ts` throws `FORBIDDEN` (`USER_INACTIVE`). It runs after the password check, so it doesn't reveal account status to someone without the password.
 - Better Auth owns the `user`, `session`, `account` (holds the password hash), `verification` and `rateLimit` tables. Change them in `schema.prisma` and migrate; keep `auth.ts` `additionalFields` (and the client's `inferAdditionalFields`) in sync with extra `User` columns.
-- Protect API routes with the middleware in `server/src/lib/require-auth.ts`, mounted on the whole router: `router.use(requireAuth, requireAdmin)` for admin-only routers, `requireAuth` alone otherwise. `requireAuth` returns 401 without a session and 403 for inactive users, and puts the session on `res.locals.auth` (`res.locals.auth.user.id`, `.role`). Enforce admin-only actions on the server, never only in the UI.
-- User-management routes must: validate bodies with zod and pick fields explicitly (never pass `req.body` to Prisma - `role`/`isActive` mass assignment); return `StatusCodes.CONFLICT` for a duplicate email; stop an admin deactivating or demoting themselves; never return `account.password`.
+- Protect API routes with the middleware in `server/src/lib/require-auth.ts`, mounted on the whole router: `router.use(requireAuth, requireAdmin)` for admin-only routers, `requireAuth` alone otherwise. `requireAuth` throws `UnauthenticatedError` (401) without a session and `UnauthorizedError` (403) for inactive users; `requireAdmin` throws `UnauthorizedError` for non-admins. `requireAuth` puts the session on `res.locals.auth` (`res.locals.auth.user.id`, `.role`). Enforce admin-only actions on the server, never only in the UI.
+- User-management routes must: validate bodies with a schema from `core` and pick fields explicitly (never pass `req.body` to Prisma - `role`/`isActive` mass assignment); let `DuplicateEmailError` (thrown by `createUserWithPassword()`) reach the error handler for a duplicate email (409); stop an admin deactivating or demoting themselves; never return `account.password`.
 - Sessions: 12 h idle expiry (`expiresIn`), extended at most hourly (`updateAge`). No cookie cache, so role/active changes apply on the next request.
 - Rate limiting is on **only in production** (`NODE_ENV=production`, set by `bun run start`); it is off in development and tests. Counters are stored in the `rateLimit` table: 100 req/min per IP overall, 5/min for `/sign-in/email` and `/change-password` (429 + `X-Retry-After`). The client IP comes from `AUTH_IP_HEADERS` (default `x-forwarded-for`) - in production set it to a header the host's proxy overwrites, or set `AUTH_TRUSTED_PROXIES`, otherwise clients can fake their IP. Without the header everyone shares one bucket. To try the limiter locally, run the server with `NODE_ENV=production` (needs https URLs).
 - Cookies are always `HttpOnly` and `SameSite=Lax`, and `Secure` in production (`useSecureCookies`). Better Auth checks `Origin` against `trustedOrigins` (`CLIENT_URL`) for cookie-carrying requests and uses Fetch Metadata for sign-in.

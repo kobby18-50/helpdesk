@@ -5,6 +5,7 @@
 // If ADMIN_EMAIL belongs to an existing non-admin, the seed refuses rather than silently
 // granting admin rights to an account whose password the operator doesn't know.
 // Pass --promote (`bun run db:seed -- --promote`) to promote it deliberately.
+import { Roles } from "core";
 import { prisma } from "./db";
 import { createUserWithPassword } from "./lib/users";
 
@@ -21,7 +22,7 @@ async function seed() {
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
-    if (existing.role === "ADMIN") {
+    if (existing.role === Roles.ADMIN) {
       console.log(`Admin ${email} already exists - skipping.`);
       return;
     }
@@ -32,13 +33,13 @@ async function seed() {
     }
     await prisma.user.update({
       where: { id: existing.id },
-      data: { role: "ADMIN", isActive: true },
+      data: { role: Roles.ADMIN, isActive: true },
     });
     console.log(`Promoted existing user ${email} to ADMIN.`);
     return;
   }
 
-  await createUserWithPassword({ name, email, password: required("ADMIN_PASSWORD"), role: "ADMIN" });
+  await createUserWithPassword({ name, email, password: required("ADMIN_PASSWORD"), role: Roles.ADMIN });
   console.log(`Created admin ${email}. Remove ADMIN_PASSWORD from the environment once seeded.`);
 }
 

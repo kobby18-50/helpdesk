@@ -1,8 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { loginSchema, type LoginInput } from "core";
 import { AlertCircleIcon } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { Navigate, useLocation, useNavigate } from "react-router";
-import { z } from "zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,13 +11,6 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { signIn, useSession } from "@/lib/auth-client";
-
-const loginSchema = z.object({
-  email: z.email("Enter a valid email address."),
-  password: z.string().min(1, "Enter your password."),
-});
-
-type LoginValues = z.infer<typeof loginSchema>;
 
 type LocationState = { from?: { pathname: string } } | null;
 
@@ -32,7 +25,7 @@ export function LoginPage() {
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<LoginValues>({
+  } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
     // Validate when a field loses focus, then re-check on every keystroke.
     mode: "onTouched",
@@ -42,7 +35,7 @@ export function LoginPage() {
   if (isPending) return <LoginSkeleton />;
   if (session) return <Navigate to={from} replace />;
 
-  async function onSubmit(values: LoginValues) {
+  async function onSubmit(values: LoginInput) {
     const { error } = await signIn.email(values);
     if (error) {
       setError("root.server", {

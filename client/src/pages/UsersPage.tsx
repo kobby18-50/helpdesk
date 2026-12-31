@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircleIcon } from "lucide-react";
+import { Roles } from "core";
+import { CreateUserDialog } from "@/components/CreateUserDialog";
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,7 +16,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { dateFormat } from "@/lib/utils";
-import { fetchUsers, type User } from "@/services/user-service";
+import { fetchUsers } from "@/services/user-service";
+import type { User } from "@/types/user";
 
 export function UsersPage() {
   const { data: users, isPending, isError, isFetching, refetch } = useQuery({
@@ -24,7 +27,10 @@ export function UsersPage() {
 
   return (
     <>
-      <h1 className="mb-6 font-heading text-2xl font-semibold">Users</h1>
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <h1 className="font-heading text-2xl font-semibold">Users</h1>
+        <CreateUserDialog />
+      </div>
       {isPending && <UsersTableSkeleton />}
       {isError && (
         <Alert variant="destructive" className="mb-4">
@@ -102,8 +108,8 @@ function UsersTable({ users }: { users: User[] }) {
               <TableCell className="font-medium">{user.name}</TableCell>
               <TableCell>{user.email}</TableCell>
               <TableCell>
-                <Badge variant={user.role === "ADMIN" ? "default" : "secondary"}>
-                  {user.role === "ADMIN" ? "Admin" : "Agent"}
+                <Badge variant={user.role === Roles.ADMIN ? "default" : "secondary"}>
+                  {user.role === Roles.ADMIN ? "Admin" : "Agent"}
                 </Badge>
               </TableCell>
               <TableCell>

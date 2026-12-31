@@ -16,7 +16,7 @@ model User {
   email         String
   emailVerified Boolean   @default(false)
   image         String?
-  role          Role      @default(AGENT)
+  role          Role      @default(agent)
   isActive      Boolean   @default(true)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -75,9 +75,10 @@ model Verification {
   @@map("verification")
 }
 
+/// Keep in sync with Roles in core/src/roles.ts.
 enum Role {
-  ADMIN
-  AGENT
+  admin
+  agent
 }
 
 // Better Auth rate-limit counters (rateLimit.storage = "database").

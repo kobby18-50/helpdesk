@@ -1,4 +1,5 @@
 import { Navigate, Outlet } from "react-router";
+import { Roles } from "core";
 import { useSession } from "@/lib/auth-client";
 
 /**
@@ -9,6 +10,6 @@ import { useSession } from "@/lib/auth-client";
 export function AdminRoute() {
   const { data: session } = useSession();
 
-  if (session?.user.role !== "ADMIN") return <Navigate to="/" replace />;
+  if (session?.user.role !== Roles.ADMIN) return <Navigate to="/" replace />;
   return <Outlet />;
 }

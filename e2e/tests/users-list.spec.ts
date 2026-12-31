@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { Roles } from "core";
 import { adminCredentials, signIn, signInAsAdmin } from "./support/auth";
 import { expect, test } from "./support/fixtures";
 import { deactivateUser } from "./support/users";
@@ -28,7 +29,7 @@ test.describe("users list", () => {
     page,
     createUser,
   }) => {
-    const agent = createUser({ role: "AGENT" });
+    const agent = createUser({ role: Roles.AGENT });
     await signInAsAdmin(page);
 
     const usersResponse = page.waitForResponse(USERS_API);
@@ -145,7 +146,7 @@ test.describe("users API access", () => {
     page,
     createUser,
   }) => {
-    const agent = createUser({ role: "AGENT" });
+    const agent = createUser({ role: Roles.AGENT });
     await signIn(page, agent);
     // The nav depends on the session, so wait until the agent's session is shown.
     await expect(page.getByRole("heading", { name: `Welcome, ${agent.name}` })).toBeVisible();

@@ -1,6 +1,8 @@
 import { fromNodeHeaders } from "better-auth/node";
 import type { RequestHandler } from "express";
-import { ReasonPhrases, StatusCodes } from "http-status-codes";
+import { ReasonPhrases } from "http-status-codes";
+import { Roles } from "core";
+import { UnauthenticatedError, UnauthorizedError } from "../errors";
 import { auth, type AuthSession } from "./auth";
 
 declare global {
@@ -18,23 +20,16 @@ declare global {
  */
 export const requireAuth: RequestHandler = async (req, res, next) => {
   const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
-  if (!session) {
-    res.status(StatusCodes.UNAUTHORIZED).json({ error: ReasonPhrases.UNAUTHORIZED });
-    return;
-  }
-  if (!session.user.isActive) {
-    res.status(StatusCodes.FORBIDDEN).json({ error: ReasonPhrases.FORBIDDEN });
-    return;
-  }
+  if (!session) throw new UnauthenticatedError(ReasonPhrases.UNAUTHORIZED);
+  if (!session.user.isActive) throw new UnauthorizedError(ReasonPhrases.FORBIDDEN);
   res.locals.auth = session;
   next();
 };
 
 /** Use after requireAuth: allows only admins (403 otherwise). */
 export const requireAdmin: RequestHandler = (_req, res, next) => {
-  if (res.locals.auth.user.role !== "ADMIN") {
-    res.status(StatusCodes.FORBIDDEN).json({ error: ReasonPhrases.FORBIDDEN });
-    return;
+  if (res.locals.auth.user.role !== Roles.ADMIN) {
+    throw new UnauthorizedError(ReasonPhrases.FORBIDDEN);
   }
   next();
 };

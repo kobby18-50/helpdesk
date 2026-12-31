@@ -2,7 +2,8 @@ import { act, screen, waitForElementToBeRemoved, within } from "@testing-library
 import userEvent from "@testing-library/user-event";
 import axios from "axios";
 import { beforeEach, describe, expect, test, vi, type MockInstance } from "vitest";
-import type { User } from "@/services/user-service";
+import { Roles } from "core";
+import type { User } from "@/types/user";
 import { renderWithQuery } from "@/test/render";
 import { UsersPage } from "./UsersPage";
 
@@ -10,7 +11,7 @@ const admin: User = {
   id: "1",
   name: "Ada Admin",
   email: "ada@example.com",
-  role: "ADMIN",
+  role: Roles.ADMIN,
   isActive: true,
   createdAt: "2026-03-15T12:00:00.000Z",
 };
@@ -18,7 +19,7 @@ const inactiveAgent: User = {
   id: "2",
   name: "Ian Inactive",
   email: "ian@example.com",
-  role: "AGENT",
+  role: Roles.AGENT,
   isActive: false,
   createdAt: "2026-04-20T12:00:00.000Z",
 };

@@ -1,3 +1,4 @@
+import { Roles } from "core";
 import { adminCredentials, signIn, signInAsAdmin } from "./support/auth";
 import { expect, test } from "./support/fixtures";
 
@@ -182,7 +183,7 @@ test.describe("successful sign-in", () => {
   });
 
   test("agent signs in without a Users link in the nav", async ({ page, createUser }) => {
-    const agent = createUser({ role: "AGENT" });
+    const agent = createUser({ role: Roles.AGENT });
 
     await signIn(page, agent);
 
@@ -192,7 +193,7 @@ test.describe("successful sign-in", () => {
   });
 
   test("agent visiting /users is sent to the home page", async ({ page, createUser }) => {
-    const agent = createUser({ role: "AGENT" });
+    const agent = createUser({ role: Roles.AGENT });
     await signIn(page, agent);
 
     await page.goto("/users");
@@ -206,7 +207,7 @@ test.describe("successful sign-in", () => {
     page,
     createUser,
   }) => {
-    const admin = createUser({ role: "ADMIN" });
+    const admin = createUser({ role: Roles.ADMIN });
 
     await signIn(page, admin);
 
@@ -233,7 +234,7 @@ test.describe("redirects", () => {
     page,
     createUser,
   }) => {
-    const agent = createUser({ role: "AGENT" });
+    const agent = createUser({ role: Roles.AGENT });
     await page.goto("/users");
     await expect(page).toHaveURL(/\/login$/);
 

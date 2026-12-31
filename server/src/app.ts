@@ -1,7 +1,8 @@
-import express, { type ErrorRequestHandler } from "express";
+import express from "express";
 import { toNodeHandler } from "better-auth/node";
 import { ReasonPhrases, StatusCodes } from "http-status-codes";
 import { auth } from "./lib/auth";
+import { errorHandler } from "./lib/error-handler";
 import { healthRouter } from "./routes/health";
 import { usersRouter } from "./routes/users";
 
@@ -22,12 +23,6 @@ export function createApp() {
   });
 
   // Express 5 forwards rejected promises from async handlers here automatically.
-  const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
-    console.error(err);
-    res
-      .status(StatusCodes.INTERNAL_SERVER_ERROR)
-      .json({ error: ReasonPhrases.INTERNAL_SERVER_ERROR });
-  };
   app.use(errorHandler);
 
   return app;

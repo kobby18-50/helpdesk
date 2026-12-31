@@ -1,13 +1,12 @@
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { Roles } from "core";
 
 // Test-only user management through server/scripts/e2e-users.ts (`bun run e2e:users`),
 // which refuses to run outside NODE_ENV=test. Replace with the real user-management API
 // once it exists.
 const SERVER_DIR = fileURLToPath(new URL("../../../server/", import.meta.url));
-
-export type Role = "ADMIN" | "AGENT";
 
 export type TestUser = {
   id: string;
@@ -15,11 +14,11 @@ export type TestUser = {
   /** As stored (lowercased by createUserWithPassword). */
   email: string;
   password: string;
-  role: Role;
+  role: Roles;
 };
 
 type Command =
-  | { action: "create"; name: string; email: string; password: string; role?: Role }
+  | { action: "create"; name: string; email: string; password: string; role?: Roles }
   | { action: "deactivate" | "reactivate" | "revokeSessions" | "delete"; userId: string }
   | { action: "setPassword"; userId: string; password: string };
 
@@ -44,10 +43,10 @@ export function uniquePassword() {
   return `pw-${randomUUID()}`;
 }
 
-export function createUser(options: { role?: Role; email?: string } = {}): TestUser {
+export function createUser(options: { role?: Roles; email?: string } = {}): TestUser {
   const suffix = randomUUID();
-  const role = options.role ?? "AGENT";
-  const name = `E2E ${role.toLowerCase()} ${suffix.slice(0, 8)}`;
+  const role = options.role ?? Roles.AGENT;
+  const name = `E2E ${role} ${suffix.slice(0, 8)}`;
   const email = options.email ?? `e2e-${suffix}@example.com`;
   const password = uniquePassword();
   const created = runUsersScript({ action: "create", name, email, password, role }) as {

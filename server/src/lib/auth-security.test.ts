@@ -4,10 +4,12 @@ import express from "express";
 import { StatusCodes } from "http-status-codes";
 import type { Server } from "node:http";
 import { ZodError } from "zod";
+import { Roles } from "core";
 import { prisma } from "../db";
 import { env } from "../env";
 import { http, signIn, startServer, testEmail } from "../test-utils";
 import { auth } from "./auth";
+import { errorHandler } from "./error-handler";
 import { requireAdmin, requireAuth } from "./require-auth";
 import {
   createUserWithPassword,
@@ -19,7 +21,7 @@ import {
 const password = "password1234";
 const createdEmails: string[] = [];
 
-async function createTestUser(label: string, role: "ADMIN" | "AGENT" = "AGENT") {
+async function createTestUser(label: string, role: Roles = Roles.AGENT) {
   const email = testEmail(label);
   createdEmails.push(email);
   const user = await createUserWithPassword({ name: label, email, password, role });
@@ -36,6 +38,7 @@ function createTestApp() {
   app.get("/api/admin-only", requireAuth, requireAdmin, (_req, res) => {
     res.json({ ok: true });
   });
+  app.use(errorHandler);
   return app;
 }
 
@@ -72,7 +75,7 @@ describe("requireAuth / requireAdmin", () => {
   });
 
   test("admin -> 200 on admin route", async () => {
-    const admin = await createTestUser("mw-admin", "ADMIN");
+    const admin = await createTestUser("mw-admin", Roles.ADMIN);
     const { cookie } = await signIn(baseUrl, admin.email, password);
     const res = await http.get(`${baseUrl}/api/admin-only`, { headers: { cookie } });
     expect(res.status).toBe(StatusCodes.OK);
@@ -138,14 +141,14 @@ describe("createUserWithPassword validation", () => {
   test("rejects short and over-long passwords and invalid emails", async () => {
     const email = testEmail("invalid");
     createdEmails.push(email);
-    await expect(createUserWithPassword({ name: "X", email, password: "short" })).rejects.toBeInstanceOf(
+    await expect(createUserWithPassword({ name: "Valid Name", email, password: "short" })).rejects.toBeInstanceOf(
       ZodError,
     );
     await expect(
-      createUserWithPassword({ name: "X", email, password: "a".repeat(129) }),
+      createUserWithPassword({ name: "Valid Name", email, password: "a".repeat(129) }),
     ).rejects.toBeInstanceOf(ZodError);
     await expect(
-      createUserWithPassword({ name: "X", email: "not-an-email", password }),
+      createUserWithPassword({ name: "Valid Name", email: "not-an-email", password }),
     ).rejects.toBeInstanceOf(ZodError);
     expect(await prisma.user.findUnique({ where: { email } })).toBeNull();
   });

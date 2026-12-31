@@ -1,7 +1,7 @@
 // Test-only user management for the Playwright suite, which has no user-management API
 // to call yet. Reads one JSON command on stdin and writes one JSON result line on stdout:
 //
-//   {"action":"create","name":"...","email":"...","password":"...","role":"AGENT"}
+//   {"action":"create","name":"...","email":"...","password":"...","role":"agent"}
 //     -> {"id":"...","email":"..."}
 //   {"action":"deactivate" | "reactivate" | "revokeSessions" | "delete","userId":"..."}
 //   {"action":"setPassword","userId":"...","password":"..."}
@@ -10,6 +10,7 @@
 // Run from server/ with NODE_ENV=test (`bun run e2e:users`), so Bun loads .env.test and
 // env.ts only accepts a *_test database. Uses the helpers in src/lib/users.ts, never raw
 // account/session writes.
+import { Roles } from "core";
 import { z } from "zod";
 
 if (process.env.NODE_ENV !== "test") {
@@ -27,7 +28,7 @@ const commandSchema = z.discriminatedUnion("action", [
     name: z.string(),
     email: z.string(),
     password: z.string(),
-    role: z.enum(["ADMIN", "AGENT"]).optional(),
+    role: z.enum(Roles).optional(),
   }),
   z.object({
     action: z.enum(["deactivate", "reactivate", "revokeSessions", "delete"]),

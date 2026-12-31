@@ -1,28 +1,13 @@
-import { z } from "zod";
+import { newUserSchema, passwordSchema, type NewUser } from "core";
 import { prisma } from "../db";
-import { auth, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "./auth";
-
-export type Role = "ADMIN" | "AGENT";
-
-export const passwordSchema = z
-  .string()
-  .min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`)
-  .max(MAX_PASSWORD_LENGTH, `Password must be at most ${MAX_PASSWORD_LENGTH} characters`);
-
-export const newUserSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(100),
-  // Better Auth lowercases emails on sign-in, so store them lowercased.
-  email: z.email("Invalid email address").trim().toLowerCase(),
-  password: passwordSchema,
-  role: z.enum(["ADMIN", "AGENT"]).default("AGENT"),
-});
-
-export type NewUser = z.input<typeof newUserSchema>;
+import { auth } from "./auth";
+import { DuplicateEmailError, isUniqueConstraintError } from "../errors";
 
 /**
  * Creates a user with an email/password (credential) account, bypassing the
  * public sign-up endpoint (which is disabled). Used by the admin seed, tests and
- * admin user management. Throws a ZodError for invalid input.
+ * admin user management. Throws a ZodError for invalid input and a DuplicateEmailError
+ * if the email is taken.
  */
 export async function createUserWithPassword(input: NewUser) {
   const { name, email, password, role } = newUserSchema.parse(input);
@@ -30,10 +15,12 @@ export async function createUserWithPassword(input: NewUser) {
   const ctx = await auth.$context;
   // Hash first so a hashing failure can't leave a half-created user.
   const hash = await ctx.password.hash(password);
-  const user = await ctx.internalAdapter.createUser(
-    { name, email, emailVerified: false, role, isActive: true },
-    { method: "admin" },
-  );
+  const user = await ctx.internalAdapter
+    .createUser({ name, email, emailVerified: false, role, isActive: true }, { method: "admin" })
+    .catch((err: unknown) => {
+      // Rely on the database's unique constraint so concurrent requests can't race.
+      throw isUniqueConstraintError(err) ? new DuplicateEmailError() : err;
+    });
   try {
     await ctx.internalAdapter.linkAccount({
       userId: user.id,

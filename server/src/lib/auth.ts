@@ -1,11 +1,9 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError } from "better-auth/api";
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, Roles } from "core";
 import { prisma } from "../db";
 import { env } from "../env";
-
-export const MIN_PASSWORD_LENGTH = 8;
-export const MAX_PASSWORD_LENGTH = 128;
 
 // Sessions are stored as rows in PostgreSQL (no secondary storage, no cookie cache),
 // so every request is validated against the database.
@@ -23,9 +21,9 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       role: {
-        type: ["ADMIN", "AGENT"],
+        type: [Roles.ADMIN, Roles.AGENT],
         required: false,
-        defaultValue: "AGENT",
+        defaultValue: Roles.AGENT,
         input: false, // server-owned: never settable through the API
       },
       isActive: {

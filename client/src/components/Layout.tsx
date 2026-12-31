@@ -1,6 +1,7 @@
 import { LogOutIcon } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { Roles } from "core";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { signOut, useSession } from "@/lib/auth-client";
@@ -26,7 +27,7 @@ export function Layout() {
           <Link to="/" className="text-lg font-semibold">
             Helpdesk
           </Link>
-          {session?.user.role === "ADMIN" && (
+          {session?.user.role === Roles.ADMIN && (
             <NavLink
               to="/users"
               className={({ isActive }) =>
