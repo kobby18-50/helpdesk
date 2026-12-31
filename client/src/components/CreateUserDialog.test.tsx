@@ -46,6 +46,14 @@ const submit = () => userEvent.click(screen.getByRole("button", { name: "Create 
 const expectDialogClosed = () =>
   waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
+/** The error axios rejects with when the API answers with `{ error: message }`. */
+function apiError(status: StatusCodes, message: string) {
+  return new AxiosError(message, undefined, undefined, undefined, {
+    status,
+    data: { error: message },
+  } as AxiosResponse);
+}
+
 describe("CreateUserDialog", () => {
   test("opens with empty name, email and password fields", async () => {
     await openDialog();
@@ -137,5 +145,101 @@ describe("CreateUserDialog", () => {
     await screen.findByRole("dialog");
     expect(screen.getByLabelText("Name")).toHaveValue("");
     expect(screen.getByLabelText("Password")).toHaveValue("");
+  });
+
+  test("shows no errors when fields are left empty or invalid, until submitted", async () => {
+    const user = userEvent.setup();
+    await openDialog();
+    await user.click(screen.getByLabelText("Name"));
+    await user.tab();
+    expect(screen.getByLabelText("Email")).toHaveFocus();
+    await user.keyboard("not-an-email");
+    await user.tab();
+    expect(screen.getByLabelText("Password")).toHaveFocus();
+    await user.keyboard("short");
+    await user.tab();
+    expect(screen.getByLabelText("Password")).not.toHaveFocus();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await submit();
+    // One for each field.
+    await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(3));
+  });
+
+  test("clears a field's error as soon as its value becomes valid", async () => {
+    await openDialog();
+    await submit();
+    const nameError = "Name must be at least 3 characters.";
+    expect(await screen.findByText(nameError)).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText("Name"), "Al");
+    expect(screen.getByText(nameError)).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText("Name"), "i");
+    await waitFor(() => expect(screen.queryByText(nameError)).not.toBeInTheDocument());
+    expect(screen.getByLabelText("Name")).toBeValid();
+    // The other fields are still empty, so they keep their errors.
+    expect(screen.getByText("Enter a valid email address.")).toBeInTheDocument();
+    expect(screen.getByText("Password must be at least 8 characters.")).toBeInTheDocument();
+  });
+
+  test("sends the name trimmed and the email in lower case", async () => {
+    await openDialog();
+    await fillIn({ ...input, name: "  Nia New  ", email: "Nia@Example.COM" });
+    await submit();
+    await waitFor(() => expect(post).toHaveBeenCalledExactlyOnceWith("/api/users", input));
+  });
+
+  test("closes after creating the user even if refreshing the list fails", async () => {
+    await openDialog();
+    get.mockRejectedValue(apiError(StatusCodes.INTERNAL_SERVER_ERROR, "Internal Server Error"));
+    await fillIn(input);
+    await submit();
+
+    await expectDialogClosed();
+    expect(post).toHaveBeenCalledOnce();
+    expect(await screen.findByText("Couldn't load users. Please try again.")).toBeInTheDocument();
+  });
+
+  test("focuses a taken email, and creates the user once it is changed", async () => {
+    post.mockRejectedValueOnce(
+      apiError(StatusCodes.CONFLICT, "A user with this email already exists."),
+    );
+    await openDialog();
+    await fillIn(input);
+    await submit();
+    const email = screen.getByLabelText("Email");
+    await screen.findByText("A user with this email already exists.");
+    await waitFor(() => expect(email).toHaveFocus());
+
+    await userEvent.clear(email);
+    await userEvent.type(email, "nia.new@example.com");
+    await submit();
+
+    await expectDialogClosed();
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(post).toHaveBeenLastCalledWith("/api/users", { ...input, email: "nia.new@example.com" });
+  });
+
+  test("shows a server error above the form, not on a field, and keeps the values", async () => {
+    post.mockRejectedValueOnce(
+      apiError(StatusCodes.INTERNAL_SERVER_ERROR, "Internal Server Error"),
+    );
+    await openDialog();
+    await fillIn(input);
+    await submit();
+
+    // The only alert, so no field shows an error.
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't create the user. Please try again.",
+    );
+    expect(screen.getByLabelText("Name")).toHaveValue(input.name);
+    expect(screen.getByLabelText("Email")).toHaveValue(input.email);
+    expect(screen.getByLabelText("Password")).toHaveValue(input.password);
+
+    await submit();
+    await expectDialogClosed();
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(post).toHaveBeenLastCalledWith("/api/users", input);
   });
 });

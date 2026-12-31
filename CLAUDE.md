@@ -68,7 +68,7 @@ Run from the repo root:
 - `bun run typecheck` - type-check all workspaces (core, client, server, e2e)
 - `bun run build` - production build
 
-Run `bun run typecheck` and `bun run test` after making changes.
+After making changes run `bun run typecheck`, plus the tests for what changed: `bun run test` from `server/` for server code, the `component-test-runner` agent for client code (see Testing), both for `core`.
 
 ## Conventions
 
@@ -148,30 +148,22 @@ Client:
 
 ## Testing
 
-### Writing and running component tests
+### Client unit and component tests
 
-Vitest + React Testing Library in jsdom (config: `test` in `client/vite.config.ts`, setup: `client/src/test/setup.ts`). Write these in the main session. Reference example: `client/src/pages/UsersPage.test.tsx`.
+Client tests (Vitest + React Testing Library, `client/src/**/*.test.ts(x)`) are owned by the `component-test-runner` agent (`.claude/agents/component-test-runner.md`). It writes, runs and diagnoses them, and its file documents the setup, commands and how tests must be written. Reference example: `client/src/pages/UsersPage.test.tsx`.
 
-Running, from `client/`:
+Delegate all client test work to `component-test-runner`; don't write, edit or run client tests in the main session.
 
-- `bun run test` - all component tests once; `bun run test UsersPage` - one file; `bun run test -t "loading skeleton"` - by test name.
-- `bun run test:watch` - re-run on save (interactive; agents should use `bun run test`).
-- Never `bun test`: it starts Bun's own runner, without jsdom or the setup file.
-- They need no database or server, so they can run alongside anything else.
+1. Launch it with a clear scope: the component, page, hook, service or helper, and the behaviours and edge cases to cover. Mention any intended behaviour that isn't obvious from the code.
+2. After changing client code, have it run the client tests. If the change was meant to alter behaviour, say what changed, so it updates the tests instead of reporting a bug.
+3. It may edit only `client/src/**/*.test.ts(x)` and the helpers in `client/src/test/`, never application code.
+4. Act on its report:
+   - **App bug**: fix the app in the main session (or report it to the user if out of scope), then have the agent re-run the tests. Never ask it to bend a test to match a bug.
+   - **Needs an app change** (e.g. a missing label): make it in the main session, then resume the agent.
+   - **Environment**: fix the setup or tell the user what's missing.
+5. To only run or diagnose tests, ask for that explicitly; it then reports without editing anything.
 
-Writing:
-
-1. Put the test next to the component as `<Component>.test.tsx`. Import `test`, `expect`, `vi` etc. from `vitest` (globals are off).
-2. Render components that use TanStack Query with `renderWithQuery` from `@/test/render`: fresh cache per call, retries off. Wrap in `MemoryRouter` if the component uses React Router.
-3. Mock only the network, `vi.spyOn(axios, "get")`, so the real service in `client/src/services/` is tested too. Mocks are restored before each test (`restoreMocks`), so set them up in `beforeEach` or the test itself.
-4. Query as a user would: `getByRole` with a name first, then label or text. No class names, `data-slot` or snapshots. Use `findBy*` for content that appears later and `queryBy*` to assert absence.
-5. Interact with `userEvent`, not `fireEvent`.
-6. For loading states, hold the request with a promise the test resolves itself; never use timers or sleeps.
-7. Cover loading, success, error and retry, plus each conditional display (roles, statuses). Leave routing, real sign-in and server permissions to the e2e and server tests.
-8. Don't assert locale-dependent text (e.g. formatted dates) exactly; match its parts.
-9. Check that a new test can fail: break the behaviour briefly, see it fail, then restore the code.
-
-Afterwards run `bun run typecheck` too: Vitest doesn't check types.
+These tests need no database or server, so the agent can run alongside server or e2e tests. Server tests (`bun test`, `server/src/**/*.test.ts`) are still written and run in the main session.
 
 ### End-to-end tests
 

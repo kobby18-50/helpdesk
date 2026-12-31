@@ -1,4 +1,4 @@
-import { act, screen, waitForElementToBeRemoved, within } from "@testing-library/react";
+import { act, screen, waitFor, waitForElementToBeRemoved, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axios from "axios";
 import { beforeEach, describe, expect, test, vi, type MockInstance } from "vitest";
@@ -138,5 +138,49 @@ describe("UsersPage", () => {
     retry.resolve(usersResponse);
     await waitForElementToBeRemoved(() => screen.queryByRole("alert"));
     expect(cellsOf(admin)).toContain("ada@example.com");
+  });
+});
+
+describe("New user dialog", () => {
+  const newUserDialog = () => screen.queryByRole("dialog", { name: "New user" });
+
+  async function openDialog() {
+    const user = userEvent.setup();
+    get.mockResolvedValue(usersResponse);
+    renderWithQuery(<UsersPage />);
+    await screen.findByRole("table");
+    await user.click(screen.getByRole("button", { name: "New user" }));
+    expect(await screen.findByRole("dialog", { name: "New user" })).toBeInTheDocument();
+    return user;
+  }
+
+  test("is hidden at first, and shown when the New user button is clicked", async () => {
+    const user = userEvent.setup();
+    get.mockResolvedValue(usersResponse);
+    renderWithQuery(<UsersPage />);
+    await screen.findByRole("table");
+    expect(newUserDialog()).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "New user" }));
+
+    expect(await screen.findByRole("dialog", { name: "New user" })).toBeInTheDocument();
+  });
+
+  test("is hidden when Escape is pressed", async () => {
+    const user = await openDialog();
+
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(newUserDialog()).not.toBeInTheDocument());
+  });
+
+  test("stays open when clicked inside, and is hidden when clicked outside", async () => {
+    const user = await openDialog();
+
+    await user.click(screen.getByRole("heading", { name: "New user" }));
+    expect(newUserDialog()).toBeInTheDocument();
+
+    await user.click(document.body);
+    await waitFor(() => expect(newUserDialog()).not.toBeInTheDocument());
   });
 });
