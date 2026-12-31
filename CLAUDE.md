@@ -110,22 +110,21 @@ Client:
 
 ## Testing
 
-Test setup (test database, reset, ports, Playwright) is documented in the `e2e-runner` agent (`.claude/agents/e2e-runner.md`). Use that agent to run and diagnose end-to-end tests. Never run `bun run test` and `bun run test:e2e` at the same time: both reset the shared `helpdesk_test` database.
+End-to-end tests are owned by the `e2e-runner` agent (`.claude/agents/e2e-runner.md`). It writes, runs and diagnoses them, and its file documents the test setup (test database, reset, ports, Playwright) and how tests must be written. Never run `bun run test` and `bun run test:e2e` at the same time: both reset the shared `helpdesk_test` database.
 
-### Writing end-to-end tests
+### Writing and running end-to-end tests
 
-`e2e-runner` only runs and diagnoses tests; it cannot edit files. Write the spec yourself, then use the agent to check it:
+Delegate all e2e work to `e2e-runner`; don't write or edit specs in the main session.
 
-1. Read the pages and routes the flow touches, and the agent's "This project's test setup" section (ports, seeded admin, one shared database).
-2. Write the spec in `e2e/tests/<feature>.spec.ts`:
-   - Relative URLs only (`page.goto("/users")`); `baseURL` is the test client.
-   - Sign in with the helpers in `e2e/tests/support/auth.ts`: `signInAsAdmin(page)` for the seeded e2e admin, or `signIn(page, { email, password })` for a user the test created. `adminCredentials` holds the admin's email and password, read from `server/.env.test`. Never hard-code credentials. Put other shared helpers in `e2e/tests/support/`.
-   - Role-based locators (`getByRole`, `getByLabel`) and web-first assertions (`await expect(...).toBeVisible()`); no `waitForTimeout`, forced clicks or CSS/class selectors.
-   - Make each test independent: create the data it needs with unique values (e.g. a timestamped email), and don't rely on another test's data or on run order.
-3. Run `bun run typecheck`.
-4. Launch `e2e-runner`, scoped to the new spec file, and ask it to run the spec three times (`--repeat-each=3`) to catch flakiness.
-5. Act on its report. **Test bug**: fix the spec. **App bug**: fix the app, or report it to the user if the fix is out of scope. **Flaky**: remove the race; never weaken the assertion. **Environment**: fix the setup or tell the user what's missing. Repeat step 4 until it passes.
-6. Finish with one `e2e-runner` run of the full suite, so the new tests haven't broken others.
+1. Launch `e2e-runner` with a clear scope: the feature or flow, the behaviours and edge cases to cover, and the spec file (`e2e/tests/<feature>.spec.ts`). Mention any intended behaviour that isn't obvious from the code.
+2. The agent may create and edit files only inside `e2e/`. Shared helpers live in `e2e/tests/support/`; sign in with `signInAsAdmin(page)` or `signIn(page, { email, password })` from `e2e/tests/support/auth.ts` (credentials come from `server/.env.test`, never hard-coded). Tests that need other users create and change them through `server/scripts/e2e-users.ts` (`bun run e2e:users` in `server/`, one JSON command on stdin: `create`, `deactivate`, `reactivate`, `revokeSessions`, `setPassword`, `delete`). It refuses to run unless `NODE_ENV=test`. Replace it with the real user-management API once that exists.
+3. It writes the tests, runs them until they pass, repeats them (`--repeat-each=3`) to catch flakiness, then runs the full suite.
+4. Act on its report:
+   - **App bug**: fix the app in the main session (or report it to the user if out of scope), then have the agent re-run the tests. Never ask it to bend a test to match a bug.
+   - **Needs a change outside `e2e/`** (e.g. a missing label, a test-only data helper in `server/`): make it in the main session, then resume the agent.
+   - **Environment**: fix the setup or tell the user what's missing.
+5. Run `bun run typecheck` afterwards, since the agent's specs are part of the `e2e` workspace.
+6. To only run or diagnose tests, ask the agent for that explicitly; it then reports without editing anything.
 
 ## Database
 

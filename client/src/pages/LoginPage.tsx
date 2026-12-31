@@ -83,7 +83,11 @@ export function LoginPage() {
                       autoFocus
                       aria-invalid={fieldState.invalid}
                     />
-                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                    {/* Always rendered so an error appearing on blur doesn't shift the
+                        submit button mid-click (the click would then land off the button). */}
+                    <div className="min-h-5">
+                      {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                    </div>
                   </Field>
                 )}
               />
@@ -100,7 +104,11 @@ export function LoginPage() {
                       autoComplete="current-password"
                       aria-invalid={fieldState.invalid}
                     />
-                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                    {/* Always rendered so an error appearing on blur doesn't shift the
+                        submit button mid-click (the click would then land off the button). */}
+                    <div className="min-h-5">
+                      {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                    </div>
                   </Field>
                 )}
               />

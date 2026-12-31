@@ -15,7 +15,8 @@
     "db:deploy": "bunx --bun prisma migrate deploy",
     "db:studio": "bunx --bun prisma studio",
     "db:seed": "bun src/seed.ts",
-    "db:test:prepare": "NODE_ENV=test bun scripts/prepare-test-db.ts"
+    "db:test:prepare": "NODE_ENV=test bun scripts/prepare-test-db.ts",
+    "e2e:users": "NODE_ENV=test bun scripts/e2e-users.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
