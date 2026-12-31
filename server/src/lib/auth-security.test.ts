@@ -6,7 +6,7 @@ import type { Server } from "node:http";
 import { ZodError } from "zod";
 import { prisma } from "../db";
 import { env } from "../env";
-import { signIn, startServer, testEmail } from "../test-utils";
+import { http, signIn, startServer, testEmail } from "../test-utils";
 import { auth } from "./auth";
 import { requireAdmin, requireAuth } from "./require-auth";
 import {
@@ -54,27 +54,27 @@ afterAll(async () => {
 
 describe("requireAuth / requireAdmin", () => {
   test("no session -> 401", async () => {
-    const res = await fetch(`${baseUrl}/api/me`);
+    const res = await http.get(`${baseUrl}/api/me`);
     expect(res.status).toBe(StatusCodes.UNAUTHORIZED);
-    expect(await res.json()).toEqual({ error: "Unauthorized" });
+    expect(res.data).toEqual({ error: "Unauthorized" });
   });
 
   test("agent is signed in but not an admin -> 403 on admin route", async () => {
     const agent = await createTestUser("mw-agent");
     const { cookie } = await signIn(baseUrl, agent.email, password);
 
-    const me = await fetch(`${baseUrl}/api/me`, { headers: { cookie } });
+    const me = await http.get(`${baseUrl}/api/me`, { headers: { cookie } });
     expect(me.status).toBe(StatusCodes.OK);
-    expect(await me.json()).toEqual({ email: agent.email });
+    expect(me.data).toEqual({ email: agent.email });
 
-    const admin = await fetch(`${baseUrl}/api/admin-only`, { headers: { cookie } });
+    const admin = await http.get(`${baseUrl}/api/admin-only`, { headers: { cookie } });
     expect(admin.status).toBe(StatusCodes.FORBIDDEN);
   });
 
   test("admin -> 200 on admin route", async () => {
     const admin = await createTestUser("mw-admin", "ADMIN");
     const { cookie } = await signIn(baseUrl, admin.email, password);
-    const res = await fetch(`${baseUrl}/api/admin-only`, { headers: { cookie } });
+    const res = await http.get(`${baseUrl}/api/admin-only`, { headers: { cookie } });
     expect(res.status).toBe(StatusCodes.OK);
   });
 
@@ -83,7 +83,7 @@ describe("requireAuth / requireAdmin", () => {
     const { cookie } = await signIn(baseUrl, agent.email, password);
     // Simulate a deactivation that forgot to delete sessions.
     await prisma.user.update({ where: { id: agent.id }, data: { isActive: false } });
-    const res = await fetch(`${baseUrl}/api/me`, { headers: { cookie } });
+    const res = await http.get(`${baseUrl}/api/me`, { headers: { cookie } });
     expect(res.status).toBe(StatusCodes.FORBIDDEN);
   });
 });
@@ -95,12 +95,12 @@ describe("deactivation", () => {
 
     await deactivateUser(agent.id);
 
-    const session = await fetch(`${baseUrl}/api/auth/get-session`, { headers: { cookie } });
-    expect(await session.json()).toBeNull();
+    const session = await http.get(`${baseUrl}/api/auth/get-session`, { headers: { cookie } });
+    expect(session.data).toBeNull();
 
     const blocked = await signIn(baseUrl, agent.email, password);
     expect(blocked.res.status).toBe(StatusCodes.FORBIDDEN);
-    expect(((await blocked.res.json()) as { code: string }).code).toBe("USER_INACTIVE");
+    expect((blocked.res.data as { code: string }).code).toBe("USER_INACTIVE");
 
     await reactivateUser(agent.id);
     const allowed = await signIn(baseUrl, agent.email, password);
@@ -122,8 +122,8 @@ describe("setUserPassword", () => {
 
     await setUserPassword(agent.id, "new-password-5678");
 
-    const session = await fetch(`${baseUrl}/api/auth/get-session`, { headers: { cookie } });
-    expect(await session.json()).toBeNull();
+    const session = await http.get(`${baseUrl}/api/auth/get-session`, { headers: { cookie } });
+    expect(session.data).toBeNull();
     expect((await signIn(baseUrl, agent.email, password)).res.status).toBe(StatusCodes.UNAUTHORIZED);
     expect((await signIn(baseUrl, agent.email, "new-password-5678")).res.status).toBe(StatusCodes.OK);
   });
@@ -162,10 +162,8 @@ describe("Better Auth endpoints", () => {
   test("update-user is disabled, so users can't edit their own profile", async () => {
     const agent = await createTestUser("update-user");
     const { cookie } = await signIn(baseUrl, agent.email, password);
-    const res = await fetch(`${baseUrl}/api/auth/update-user`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", cookie, origin: env.CLIENT_URL },
-      body: JSON.stringify({ name: "Hacked" }),
+    const res = await http.post(`${baseUrl}/api/auth/update-user`, { name: "Hacked" }, {
+      headers: { cookie, origin: env.CLIENT_URL },
     });
     expect(res.status).toBe(StatusCodes.NOT_FOUND);
     const user = await prisma.user.findUnique({ where: { id: agent.id } });

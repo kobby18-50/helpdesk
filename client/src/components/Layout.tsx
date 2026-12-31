@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { signOut, useSession } from "@/lib/auth-client";
+import { queryClient } from "@/lib/query-client";
 
 export function Layout() {
   const { data: session } = useSession();
@@ -14,6 +15,8 @@ export function Layout() {
     setSigningOut(true);
     await signOut();
     navigate("/login", { replace: true });
+    // Don't leave this user's data cached for the next person to sign in.
+    queryClient.clear();
   }
 
   return (

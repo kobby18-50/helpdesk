@@ -3,6 +3,7 @@ import { toNodeHandler } from "better-auth/node";
 import { ReasonPhrases, StatusCodes } from "http-status-codes";
 import { auth } from "./lib/auth";
 import { healthRouter } from "./routes/health";
+import { usersRouter } from "./routes/users";
 
 export function createApp() {
   const app = express();
@@ -13,6 +14,7 @@ export function createApp() {
   app.use(express.json());
 
   app.use("/api/health", healthRouter);
+  app.use("/api/users", usersRouter);
 
   // Unknown API routes
   app.use("/api", (_req, res) => {
