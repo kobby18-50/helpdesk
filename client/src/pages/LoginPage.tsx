@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { PageSpinner } from "@/components/PageSpinner";
 import { signIn, useSession } from "@/lib/auth-client";
 
 const loginSchema = z.object({
@@ -39,7 +39,7 @@ export function LoginPage() {
     defaultValues: { email: "", password: "" },
   });
 
-  if (isPending) return <PageSpinner />;
+  if (isPending) return <LoginSkeleton />;
   if (session) return <Navigate to={from} replace />;
 
   async function onSubmit(values: LoginValues) {
@@ -118,6 +118,32 @@ export function LoginPage() {
               </Button>
             </FieldGroup>
           </form>
+        </CardContent>
+      </Card>
+    </main>
+  );
+}
+
+/** Placeholder for the sign-in card shown while the session loads. */
+function LoginSkeleton() {
+  return (
+    <main className="flex min-h-svh items-start justify-center bg-muted px-4 py-24">
+      <Card role="status" aria-label="Loading" className="w-full max-w-sm">
+        <CardHeader>
+          <Skeleton className="h-7 w-44" />
+          <Skeleton className="h-5 w-64" />
+        </CardHeader>
+        <CardContent>
+          <FieldGroup>
+            {["email", "password"].map((field) => (
+              <Field key={field}>
+                <Skeleton className="h-5 w-20" />
+                <Skeleton className="h-8 w-full" />
+                <div className="min-h-5" />
+              </Field>
+            ))}
+            <Skeleton className="h-8 w-full" />
+          </FieldGroup>
         </CardContent>
       </Card>
     </main>

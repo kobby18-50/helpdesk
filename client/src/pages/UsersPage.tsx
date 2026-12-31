@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircleIcon } from "lucide-react";
-import { PageSpinner } from "@/components/PageSpinner";
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
@@ -25,7 +25,7 @@ export function UsersPage() {
   return (
     <>
       <h1 className="mb-6 font-heading text-2xl font-semibold">Users</h1>
-      {isPending && <PageSpinner />}
+      {isPending && <UsersTableSkeleton />}
       {isError && (
         <Alert variant="destructive" className="mb-4">
           <AlertCircleIcon />
@@ -43,19 +43,59 @@ export function UsersPage() {
   );
 }
 
+function UsersTableHeader() {
+  return (
+    <TableHeader>
+      <TableRow>
+        <TableHead>Name</TableHead>
+        <TableHead>Email</TableHead>
+        <TableHead>Role</TableHead>
+        <TableHead>Status</TableHead>
+        <TableHead>Created</TableHead>
+      </TableRow>
+    </TableHeader>
+  );
+}
+
+/** Placeholder rows shown while the users load. Hidden from assistive tech, which gets the status label. */
+function UsersTableSkeleton() {
+  return (
+    <div role="status" aria-label="Loading users">
+      <div className="rounded-lg border" aria-hidden="true">
+        <Table>
+          <UsersTableHeader />
+          <TableBody>
+            {Array.from({ length: 5 }, (_, i) => (
+              <TableRow key={i}>
+                <TableCell>
+                  <Skeleton className="h-5 w-28" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-5 w-48" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-5 w-14 rounded-full" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-5 w-14 rounded-full" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-5 w-24" />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}
+
 function UsersTable({ users }: { users: User[] }) {
   return (
     <div className="rounded-lg border">
       <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Email</TableHead>
-            <TableHead>Role</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Created</TableHead>
-          </TableRow>
-        </TableHeader>
+        <UsersTableHeader />
         <TableBody>
           {users.map((user) => (
             <TableRow key={user.id}>
