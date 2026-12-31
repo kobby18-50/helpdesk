@@ -135,13 +135,17 @@ function LoginSkeleton() {
         </CardHeader>
         <CardContent>
           <FieldGroup>
-            {["email", "password"].map((field) => (
-              <Field key={field}>
-                <Skeleton className="h-5 w-20" />
-                <Skeleton className="h-8 w-full" />
-                <div className="min-h-5" />
-              </Field>
-            ))}
+            {/* Email (mb-7 matches the space the form reserves for an error) */}
+            <Field>
+              <Skeleton className="h-5 max-w-20" />
+              <Skeleton className="mb-7 h-8" />
+            </Field>
+            {/* Password */}
+            <Field>
+              <Skeleton className="h-5 max-w-20" />
+              <Skeleton className="mb-7 h-8" />
+            </Field>
+            {/* Submit button */}
             <Skeleton className="h-8 w-full" />
           </FieldGroup>
         </CardContent>
